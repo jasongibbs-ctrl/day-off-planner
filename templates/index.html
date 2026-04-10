@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Day Off Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <div class="header__titles">
+          <h1 class="header__title">Day Off Planner</h1>
+          <p class="header__subtitle">
+            Soft ideas for your day — choose what feels right, leave the rest.
+          </p>
+        </div>
+        <div class="header__status" aria-label="Live weather and local time">
+          <div class="header__weather" id="weatherDisplay" role="status" aria-live="polite">
+            <span class="weather-feature__label">Live weather</span>
+            <span class="weather-feature__main" id="weatherMain">Loading…</span>
+            <span class="weather-feature__loc" id="weatherLoc" hidden></span>
+          </div>
+          <time class="header__time" id="clock" datetime=""></time>
+        </div>
+      </header>
+
+      <main class="main">
+        <section class="chat" id="chat" aria-label="Conversation">
+          <div class="chat__intro bubble bubble--assistant animate-in">
+            <span class="bubble__emoji" aria-hidden="true">🌤️</span>
+            <p>
+              When you're ready, share how you're feeling. There are no wrong answers —
+              this is only here to ease decision fatigue.
+            </p>
+          </div>
+        </section>
+
+        <section class="composer" aria-label="Your input">
+          <fieldset class="mood-field">
+            <legend>Mood</legend>
+            <div class="mood-row" id="moodRow" role="radiogroup" aria-label="Mood">
+              <button type="button" class="mood-btn" data-mood="tired" aria-pressed="false" title="Tired">
+                <span aria-hidden="true">😴</span>
+                <span class="mood-btn__label">Tired</span>
+              </button>
+              <button type="button" class="mood-btn" data-mood="focused" aria-pressed="false" title="Focused">
+                <span aria-hidden="true">🎯</span>
+                <span class="mood-btn__label">Focused</span>
+              </button>
+              <button type="button" class="mood-btn" data-mood="unmotivated" aria-pressed="false" title="Low energy mood">
+                <span aria-hidden="true">😮‍💨</span>
+                <span class="mood-btn__label">Flat</span>
+              </button>
+              <button type="button" class="mood-btn" data-mood="good" aria-pressed="false" title="Good">
+                <span aria-hidden="true">😊</span>
+                <span class="mood-btn__label">Good</span>
+              </button>
+              <button type="button" class="mood-btn mood-btn--selected" data-mood="calm" aria-pressed="true" title="Calm">
+                <span aria-hidden="true">🌿</span>
+                <span class="mood-btn__label">Calm</span>
+              </button>
+            </div>
+          </fieldset>
+
+          <div class="row row--single">
+            <label class="field">
+              <span class="field__label">Energy</span>
+              <select id="energy" name="energy">
+                <option value="low">Low — gentle day</option>
+                <option value="medium" selected>Medium — steady</option>
+                <option value="high">High — more capacity</option>
+              </select>
+            </label>
+          </div>
+
+          <button type="button" class="btn-primary" id="generateBtn">
+            Get gentle suggestions
+          </button>
+        </section>
+
+        <section class="notes-section" id="notesSection" hidden aria-label="Suggestions as sticky notes">
+          <h2 class="notes-section__title">Ideas you might try</h2>
+          <p class="notes-section__hint">Tap a note to edit · Use the buttons to complete or remove</p>
+          <div class="sticky-board" id="stickyBoard"></div>
+        </section>
+
+        <section class="grocery-panel" id="groceryPanel" hidden aria-label="Grocery list">
+          <h2 class="grocery-panel__title">🛒 Grocery ideas</h2>
+          <p class="grocery-panel__hint">Only if shopping felt relevant — edit freely.</p>
+          <ul class="grocery-list" id="groceryList"></ul>
+          <button type="button" class="btn-ghost" id="addGroceryBtn">Add item</button>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <p>No schedules, no timers — just options. Your day, your pace.</p>
+      </footer>
+    </div>
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  </body>
+</html>
