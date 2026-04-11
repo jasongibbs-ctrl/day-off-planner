@@ -1,6 +1,6 @@
 const chat = document.getElementById("chat");
 const moodRow = document.getElementById("moodRow");
-const energyEl = document.getElementById("energy");
+const energyRow = document.getElementById("energyRow");
 const generateBtn = document.getElementById("generateBtn");
 const weatherMainEl = document.getElementById("weatherMain");
 const weatherLocEl = document.getElementById("weatherLoc");
@@ -12,6 +12,7 @@ const addGroceryBtn = document.getElementById("addGroceryBtn");
 const clockEl = document.getElementById("clock");
 
 let selectedMood = "calm";
+let selectedEnergy = "medium";
 
 function tickClock() {
   const now = new Date();
@@ -68,10 +69,20 @@ refreshWeather();
 setInterval(refreshWeather, 15 * 60 * 1000);
 
 moodRow?.addEventListener("click", (e) => {
-  const btn = e.target.closest(".mood-btn");
+  const btn = e.target.closest(".mood-btn[data-mood]");
   if (!btn) return;
   selectedMood = btn.dataset.mood;
-  moodRow.querySelectorAll(".mood-btn").forEach((b) => {
+  moodRow.querySelectorAll(".mood-btn[data-mood]").forEach((b) => {
+    b.classList.toggle("mood-btn--selected", b === btn);
+    b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+  });
+});
+
+energyRow?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".mood-btn[data-energy]");
+  if (!btn) return;
+  selectedEnergy = btn.dataset.energy;
+  energyRow.querySelectorAll(".mood-btn[data-energy]").forEach((b) => {
     b.classList.toggle("mood-btn--selected", b === btn);
     b.setAttribute("aria-pressed", b === btn ? "true" : "false");
   });
@@ -86,6 +97,16 @@ function moodEmoji(mood) {
     calm: "🌿",
   };
   return map[mood] || "🌿";
+}
+
+function energyEmoji(energy) {
+  const map = { low: "💤", medium: "🔋", high: "⚡" };
+  return map[energy] || "🔋";
+}
+
+function energyLabel(energy) {
+  const map = { low: "Low", medium: "Medium", high: "High" };
+  return map[energy] || energy;
 }
 
 function appendBubble(role, html) {
@@ -167,11 +188,11 @@ generateBtn?.addEventListener("click", async () => {
   generateBtn.disabled = true;
   const prevLabel = generateBtn.textContent;
   generateBtn.textContent = "Gathering ideas…";
-  const energy = energyEl.value;
+  const ee = energyEmoji(selectedEnergy);
   const me = moodEmoji(selectedMood);
   appendBubble(
     "user",
-    `<p><strong>${me}</strong> Mood · <strong>${energy}</strong> energy</p>`
+    `<p><strong>${me}</strong> Mood · <strong>${ee}</strong> ${energyLabel(selectedEnergy)} energy</p>`
   );
 
   try {
@@ -179,7 +200,7 @@ generateBtn?.addEventListener("click", async () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        energy,
+        energy: selectedEnergy,
         mood: selectedMood,
       }),
     });

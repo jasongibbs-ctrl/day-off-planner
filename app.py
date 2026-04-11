@@ -29,4 +29,5 @@ def plan():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    # 5000 is often taken on macOS (e.g. AirPlay Receiver); 5050 is a safe default.
+    app.run(debug=True, host="127.0.0.1", port=5050)

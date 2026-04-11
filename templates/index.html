@@ -69,16 +69,23 @@
             </div>
           </fieldset>
 
-          <div class="row row--single">
-            <label class="field">
-              <span class="field__label">Energy</span>
-              <select id="energy" name="energy">
-                <option value="low">Low — gentle day</option>
-                <option value="medium" selected>Medium — steady</option>
-                <option value="high">High — more capacity</option>
-              </select>
-            </label>
-          </div>
+          <fieldset class="mood-field">
+            <legend>Energy</legend>
+            <div class="mood-row" id="energyRow" role="radiogroup" aria-label="Energy level">
+              <button type="button" class="mood-btn" data-energy="low" aria-pressed="false" title="Low energy">
+                <span aria-hidden="true">💤</span>
+                <span class="mood-btn__label">Low</span>
+              </button>
+              <button type="button" class="mood-btn mood-btn--selected" data-energy="medium" aria-pressed="true" title="Medium energy">
+                <span aria-hidden="true">🔋</span>
+                <span class="mood-btn__label">Medium</span>
+              </button>
+              <button type="button" class="mood-btn" data-energy="high" aria-pressed="false" title="High energy">
+                <span aria-hidden="true">⚡</span>
+                <span class="mood-btn__label">High</span>
+              </button>
+            </div>
+          </fieldset>
 
           <button type="button" class="btn-primary" id="generateBtn">
             Get gentle suggestions
