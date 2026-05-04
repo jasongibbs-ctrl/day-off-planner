@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day Off Planner</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: 'DM Sans', sans-serif;
+  color: #130e08;
+  overflow: hidden;
+}
+
+/* 🌊 MOODSCAPE-LIKE BACKGROUND (LIGHT) */
+.bg {
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 20% 30%, #f8e8b0, transparent 40%),
+              radial-gradient(circle at 80% 60%, #d0c8f8, transparent 40%),
+              radial-gradient(circle at 50% 80%, #c8f0d8, transparent 40%);
+  background-size: 200% 200%;
+  filter: blur(50px);
+  transform-origin: 50% 50%;
+  animation: floatBg 18s ease-in-out infinite alternate;
+  z-index: -1;
+}
+
+@keyframes floatBg {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(-4%, -3%) scale(1.06); }
+}
+
+/* 🧠 CENTER HERO (Moodscape feel) */
+.hero {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+h1 {
+  font-size: clamp(28px, 5vw, 48px);
+  letter-spacing: 1px;
+}
+
+.sub {
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+/* 🎯 MOODS */
+.moods {
+  display: flex;
+  gap: 10px;
+}
+
+.moods button {
+  padding: 12px 20px;
+  border-radius: 30px;
+  border: none;
+  background: rgba(19,14,8,0.85);
+  color: #f5ede0;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.moods button:hover {
+  transform: scale(1.08);
+  background: #c4973a;
+}
+
+/* 🧩 INTERESTS */
+.interests {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.interests span {
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(0,0,0,0.1);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.interests span.active {
+  background: #130e08;
+  color: #f5ede0;
+}
+
+/* 📱 PANEL */
+#panel {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 65%;
+  background: rgba(255,255,255,0.7);
+  backdrop-filter: blur(20px);
+  border-radius: 30px 30px 0 0;
+  padding: 24px;
+  transform: translateY(100%) scale(0.98);
+  opacity: 0;
+  transition: all 0.5s cubic-bezier(.16,1,.3,1);
+  overflow-y: auto;
+}
+
+#panel.open {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+/* 📊 HABITS */
+.habits {
+  margin-top: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+/* PHASE 2: Pop & Reveal — same as templates/index.html */
+#notes-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  justify-content: center;
+  align-items: flex-start;
+  margin-top: 2.5rem;
+  min-height: 0;
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+
+#notes-container.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.vibe-note-shell {
+  --tx: 0px;
+  --ty: 28px;
+  --tilt: -3deg;
+  --delay: 0s;
+  flex: 0 0 auto;
+  opacity: 0;
+  animation: fanReveal 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--delay);
+}
+
+@keyframes fanReveal {
+  from {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(0.78) rotate(var(--tilt));
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(var(--tilt));
+  }
+}
+
+.vibe-note-face {
+  width: min(42vw, 168px);
+  height: min(42vw, 168px);
+  box-sizing: border-box;
+  padding: 14px 14px 16px;
+  border-radius: 4px;
+  background: linear-gradient(165deg, #fffef0 0%, #fff3b0 45%, #ffeaa8 100%);
+  color: #2a2418;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.85) inset,
+    0 10px 28px rgba(0, 0, 0, 0.14),
+    0 2px 4px rgba(0, 0, 0, 0.06);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.42s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.vibe-note-face:active {
+  transform: scale(0.9);
+  transition-duration: 0.12s;
+  transition-timing-function: cubic-bezier(0.5, 1.8, 0.55, 1);
+}
+</style>
+</head>
+
+<body>
+
+<div class="bg"></div>
+
+<div class="hero">
+  <h1>Your day, already decided.</h1>
+  <div class="sub">Pick your mood and vibe</div>
+
+  <div class="moods">
+    <button onclick="selectMood('Happy')">Happy</button>
+    <button onclick="selectMood('Calm')">Calm</button>
+    <button onclick="selectMood('Energetic')">Energetic</button>
+  </div>
+
+  <div class="interests">
+    <span onclick="toggleInterest(this)">Fashion</span>
+    <span onclick="toggleInterest(this)">Art</span>
+    <span onclick="toggleInterest(this)">Food</span>
+    <span onclick="toggleInterest(this)">Music</span>
+  </div>
+</div>
+
+<div id="panel">
+  <h2 id="title">Your Day Plan</h2>
+  <div id="notes-container" aria-live="polite"></div>
+
+  <h3>Today’s Habits</h3>
+  <div class="habits">
+    <label><input type="checkbox"> Drink water</label>
+    <label><input type="checkbox"> Move your body</label>
+    <label><input type="checkbox"> Go outside</label>
+  </div>
+</div>
+
+<script>
+let selectedInterests = [];
+
+function toggleInterest(el) {
+  el.classList.toggle("active");
+  const val = el.innerText;
+
+  if (selectedInterests.includes(val)) {
+    selectedInterests = selectedInterests.filter(i => i !== val);
+  } else {
+    selectedInterests.push(val);
+  }
+}
+
+/* Fan offsets — mirrors templates/index.html Phase 2 presets */
+const VIBE_FAN_PRESETS = [
+  { tx: "-52px", ty: "36px", tilt: "-5deg" },
+  { tx: "20px", ty: "44px", tilt: "4deg" },
+  { tx: "48px", ty: "12px", tilt: "-2deg" },
+  { tx: "-36px", ty: "-8px", tilt: "5deg" },
+  { tx: "0px", ty: "-20px", tilt: "-3deg" }
+];
+
+function selectMood(mood) {
+  const panel = document.getElementById("panel");
+  const notesContainer = document.getElementById("notes-container");
+
+  panel.classList.add("open");
+
+  const basePlans = {
+    Happy: ["Brunch", "Park walk", "Dinner"],
+    Calm: ["Coffee", "Reading", "Sunset walk"],
+    Energetic: ["Workout", "Explore", "Night out"]
+  };
+
+  let activities = basePlans[mood] ? basePlans[mood].slice() : [];
+
+  if (selectedInterests.includes("Fashion")) {
+    activities.push("Visit a boutique");
+  }
+  if (selectedInterests.includes("Art")) {
+    activities.push("Go to a gallery");
+  }
+  if (selectedInterests.includes("Food")) {
+    activities.push("Try a new restaurant");
+  }
+  if (selectedInterests.includes("Music")) {
+    activities.push("Catch live music");
+  }
+
+  notesContainer.replaceChildren();
+  notesContainer.classList.remove("is-visible");
+  void notesContainer.offsetWidth;
+
+  activities.forEach((item, i) => {
+    const preset = VIBE_FAN_PRESETS[i % VIBE_FAN_PRESETS.length];
+    const shell = document.createElement("div");
+    shell.className = "vibe-note-shell";
+    shell.style.setProperty("--tx", preset.tx);
+    shell.style.setProperty("--ty", preset.ty);
+    shell.style.setProperty("--tilt", preset.tilt);
+    shell.style.setProperty("--delay", i * 0.1 + "s");
+
+    const face = document.createElement("div");
+    face.className = "vibe-note-face";
+    face.textContent = item;
+
+    shell.appendChild(face);
+    notesContainer.appendChild(shell);
+  });
+
+  requestAnimationFrame(() => {
+    notesContainer.classList.add("is-visible");
+  });
+}
+</script>
+
+</body>
+</html>

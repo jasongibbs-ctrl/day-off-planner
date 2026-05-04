@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOODSCAPE</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:ital,wght@0,400;0,900;1,400;1,700&family=DM+Sans:ital,wght@0,200;0,300;1,300&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#f5ede0;
+  --ink:#130e08;
+  --gold:#c4973a;
+  --gold2:#e8c870;
+  --r: clamp(320px, 100vw, 900px);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;height:100%;}
+body{
+  background:var(--cream);
+  font-family:'DM Sans',sans-serif;
+  font-weight:300;
+  color:var(--ink);
+  overflow-x:hidden;
+  cursor:none;
+  min-height:100vh;
+}
+
+/* CUSTOM CURSOR */
+#cur{position:fixed;z-index:9999;pointer-events:none;width:16px;height:16px;border-radius:50%;background:var(--gold);mix-blend-mode:multiply;transform:translate(-50%,-50%);transition:width .18s,height .18s,transform .08s;}
+#cur-r{position:fixed;z-index:9998;pointer-events:none;width:48px;height:48px;border-radius:50%;border:1.5px solid var(--gold);transform:translate(-50%,-50%);transition:all .3s ease;opacity:.45;}
+
+/* GRAIN */
+.grain{position:fixed;inset:0;z-index:9990;pointer-events:none;opacity:.04;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:256px;}
+
+/* MOOD RING BG */
+#ring{position:fixed;inset:0;width:100%;height:100%;z-index:0;}
+
+/* SPHERE STAGE — full viewport takeover */
+#stage{
+  position:fixed;inset:0;width:100%;height:100%;
+  z-index:2;
+  pointer-events:auto;
+}
+
+/* UI LAYER */
+.ui{
+  position:relative;z-index:5;
+  min-height:100vh;
+  display:grid;
+  grid-template-rows:auto 1fr auto;
+  pointer-events:none;
+}
+.ui > *{pointer-events:auto;}
+/* Let clicks reach #stage: .ui > * was overriding .cta-mid { pointer-events:none } */
+.ui > .cta-mid,
+.ui > .cta-mid *{
+  pointer-events:none;
+}
+
+/* HEADER */
+header{
+  padding:clamp(20px,4vw,44px) clamp(20px,5vw,56px);
+  display:flex;align-items:flex-start;justify-content:space-between;
+}
+.logo{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(56px,10vw,110px);
+  line-height:.85;
+  color:var(--ink);
+  letter-spacing:2px;
+  mix-blend-mode:multiply;
+}
+.logo em{color:var(--gold);}
+.logo-sub{
+  font-size:clamp(8px,1.1vw,11px);
+  letter-spacing:4px;
+  text-transform:uppercase;
+  color:var(--gold);
+  margin-top:6px;
+  font-weight:300;
+}
+.topright{
+  display:flex;flex-direction:column;align-items:flex-end;gap:10px;
+  padding-top:8px;
+}
+.chip{
+  display:flex;align-items:center;gap:6px;
+  border:1px solid rgba(19,14,8,.12);
+  border-radius:40px;padding:6px 16px;
+  font-size:9px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--ink);background:rgba(245,237,224,.55);
+  backdrop-filter:blur(12px);
+}
+.ldot{width:7px;height:7px;border-radius:50%;background:#72c472;animation:lp 2.2s ease-in-out infinite;}
+@keyframes lp{0%,100%{box-shadow:0 0 0 0 rgba(114,196,114,.5);}50%{box-shadow:0 0 0 6px rgba(114,196,114,0);}}
+.date-txt{font-size:10px;color:rgba(19,14,8,.35);letter-spacing:.5px;}
+
+/* SPHERE CALL-TO-ACTION — centre of screen, transparent */
+.cta-mid{
+  display:flex;align-items:center;justify-content:center;
+  pointer-events:none;
+}
+.cta-ring{
+  text-align:center;
+  border:1px solid rgba(19,14,8,.1);
+  border-radius:50%;
+  width:clamp(200px,32vw,320px);
+  height:clamp(200px,32vw,320px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;
+  background:rgba(245,237,224,.25);
+  backdrop-filter:blur(6px);
+  animation:cta-breathe 4s ease-in-out infinite;
+}
+@keyframes cta-breathe{0%,100%{transform:scale(1);}50%{transform:scale(1.025);}}
+.cta-word{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(28px,5vw,52px);
+  letter-spacing:3px;color:var(--ink);
+  mix-blend-mode:multiply;
+}
+.cta-hint{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:rgba(19,14,8,.4);}
+.selected-mood{
+  font-family:'Playfair Display',serif;
+  font-style:italic;
+  font-size:clamp(14px,2.2vw,20px);
+  color:var(--gold);
+  min-height:1.4em;
+  transition:all .4s ease;
+}
+
+/* WEATHER TICKER */
+.ticker-wrap{
+  border-top:1px solid rgba(19,14,8,.1);
+  overflow:hidden;cursor:pointer;
+  padding:10px 0;
+  pointer-events:auto;
+}
+.ticker-inner{
+  display:flex;align-items:center;gap:clamp(24px,4vw,60px);
+  animation:tick 22s linear infinite;
+  width:max-content;white-space:nowrap;
+}
+.ticker-inner:hover{animation-play-state:paused;}
+@keyframes tick{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+.w-unit{display:flex;align-items:center;gap:14px;flex-shrink:0;}
+.w-em{font-size:20px;}
+.w-t{font-family:'Bebas Neue',sans-serif;font-size:clamp(26px,4vw,40px);color:var(--ink);letter-spacing:1px;}
+.w-d{font-size:11px;color:rgba(19,14,8,.5);letter-spacing:.3px;}
+.w-city{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);}
+.w-sep{font-family:'Bebas Neue',sans-serif;font-size:32px;color:rgba(19,14,8,.08);}
+
+/* BOTTOM PANEL — slides up on mood selection */
+.bottom-panel{
+  position:fixed;bottom:0;left:0;right:0;z-index:6;
+  transform:translateY(100%);
+  transition:transform .6s cubic-bezier(.16,1,.3,1);
+  max-height:75vh;
+  overflow-y:auto;
+  pointer-events:auto;
+}
+.bottom-panel.open{transform:translateY(0);}
+.panel-inner{
+  background:rgba(245,237,224,.94);
+  backdrop-filter:blur(28px);
+  border-top:1px solid rgba(19,14,8,.1);
+  border-radius:28px 28px 0 0;
+  padding:clamp(20px,4vw,36px) clamp(20px,5vw,48px) 120px;
+}
+.panel-drag{
+  width:40px;height:4px;border-radius:4px;
+  background:rgba(19,14,8,.15);
+  margin:0 auto 24px;cursor:pointer;
+}
+.panel-mood-title{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(40px,8vw,80px);
+  line-height:.9;letter-spacing:2px;
+  color:var(--ink);margin-bottom:4px;
+}
+.panel-subtitle{
+  font-family:'Playfair Display',serif;
+  font-style:italic;font-size:clamp(13px,2vw,17px);
+  color:var(--gold);margin-bottom:24px;
+}
+.panel-weather-tag{
+  display:inline-flex;align-items:center;gap:6px;
+  border:1px solid rgba(19,14,8,.12);border-radius:30px;
+  padding:5px 14px;font-size:10px;color:rgba(19,14,8,.55);
+  background:rgba(255,255,255,.4);margin-bottom:28px;
+}
+
+/* TIMELINE */
+.tline{display:flex;flex-direction:column;gap:0;}
+.tb{display:flex;gap:16px;padding-bottom:clamp(14px,2.5vw,22px);position:relative;}
+.tb:not(:last-child)::after{content:'';position:absolute;left:calc(clamp(40px,6vw,54px) + 8px);top:32px;bottom:0;width:1px;background:linear-gradient(to bottom,rgba(19,14,8,.12),transparent);}
+.tb-t{
+  font-family:'Bebas Neue',sans-serif;font-size:14px;
+  color:var(--gold);letter-spacing:1px;
+  width:clamp(40px,6vw,54px);flex-shrink:0;padding-top:9px;text-align:right;
+}
+.tb-dot{
+  width:16px;height:16px;border-radius:50%;flex-shrink:0;margin-top:8px;z-index:1;
+  border:2px solid rgba(255,255,255,.6);
+  animation:breathe 3s ease-in-out infinite var(--dd,0s);
+}
+@keyframes breathe{0%,100%{transform:scale(1);}50%{transform:scale(1.35);}}
+.tb-card{
+  flex:1;background:rgba(255,255,255,.5);border:1px solid rgba(19,14,8,.07);
+  border-radius:clamp(12px,2vw,18px);padding:clamp(10px,1.8vw,15px) clamp(12px,2.2vw,18px);
+  cursor:pointer;transition:all .22s;
+}
+.tb-card:hover{background:rgba(255,255,255,.85);transform:translateX(5px);}
+.tb-n{font-family:'Playfair Display',serif;font-style:italic;font-size:clamp(14px,2.2vw,17px);color:var(--ink);}
+.tb-d{font-size:11px;color:rgba(19,14,8,.48);margin-top:4px;line-height:1.55;}
+.tb-tag{display:inline-block;font-size:9px;padding:3px 10px;border-radius:20px;margin-top:7px;letter-spacing:1.5px;text-transform:uppercase;}
+
+/* LOUNGE */
+.lounge-head{
+  margin-top:clamp(24px,4vw,40px);margin-bottom:16px;
+  display:flex;align-items:baseline;gap:16px;
+}
+.lounge-big{font-family:'Bebas Neue',sans-serif;font-size:clamp(36px,7vw,72px);letter-spacing:2px;color:var(--ink);}
+.lounge-sub{font-size:11px;color:rgba(19,14,8,.4);letter-spacing:.5px;}
+.flavors{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
+.fp{padding:7px 16px;border-radius:40px;border:1px solid rgba(19,14,8,.12);font-size:11px;color:rgba(19,14,8,.55);cursor:pointer;transition:all .2s;background:transparent;}
+.fp:hover,.fp.on{background:var(--ink);color:var(--cream);border-color:var(--ink);}
+.litem{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.45);border:1px solid rgba(19,14,8,.07);border-radius:14px;padding:13px 17px;margin-bottom:9px;cursor:pointer;transition:all .22s;}
+.litem:hover{background:rgba(255,255,255,.82);transform:translateX(5px);}
+.litem:last-child{margin-bottom:0;}
+.l-n{font-family:'Playfair Display',serif;font-style:italic;font-size:14px;color:var(--ink);}
+.l-m{font-size:10px;color:rgba(19,14,8,.38);margin-top:3px;}
+.l-r{font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--gold);}
+
+/* NAV */
+nav{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:calc(100% - 32px);max-width:520px;
+  z-index:10;padding-bottom:clamp(16px,3vw,28px);
+  pointer-events:auto;
+}
+.nav-pill{
+  display:flex;gap:4px;
+  background:rgba(19,14,8,.88);
+  border-radius:24px;padding:8px;
+  backdrop-filter:blur(24px);
+}
+.ni{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 4px;border-radius:18px;cursor:pointer;transition:all .25s;}
+.ni.on{background:rgba(196,151,58,.25);}
+.ni-b{width:24px;height:24px;border-radius:50%;animation:nb var(--ns,2.8s) ease-in-out infinite;}
+@keyframes nb{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-5px) scale(1.12);}}
+.ni-l{font-size:9px;letter-spacing:1px;color:rgba(245,237,224,.35);text-transform:uppercase;}
+.ni.on .ni-l{color:var(--gold);}
+
+/* CLOSE PANEL BUTTON */
+.close-panel{
+  position:absolute;top:20px;right:24px;
+  width:36px;height:36px;border-radius:50%;
+  background:rgba(19,14,8,.08);border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;color:var(--ink);transition:background .2s;
+  pointer-events:auto;
+}
+.close-panel:hover{background:rgba(19,14,8,.15);}
+</style>
+</head>
+<body>
+<div id="cur"></div><div id="cur-r"></div>
+<canvas id="ring"></canvas>
+<canvas id="stage"></canvas>
+<div class="grain"></div>
+
+<div class="ui">
+  <header>
+    <div>
+      <div class="logo">MOOD<em>.</em><br>SCAPE</div>
+      <div class="logo-sub">Emotional Intelligence</div>
+    </div>
+    <div class="topright">
+      <div class="chip"><div class="ldot"></div><span>Live</span></div>
+      <div class="date-txt" id="dt"></div>
+    </div>
+  </header>
+
+  <div class="cta-mid">
+    <div class="cta-ring">
+      <div class="cta-word">FEEL</div>
+      <div class="selected-mood" id="selMood">touch a sphere</div>
+      <div class="cta-hint">spheres crossing · moods surfacing</div>
+    </div>
+  </div>
+
+  <div>
+    <div class="ticker-wrap" onclick="nextW()">
+      <div class="ticker-inner" id="ticker"></div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM SLIDE-UP PANEL -->
+<div class="bottom-panel" id="panel">
+  <div class="panel-inner" style="position:relative;">
+    <button class="close-panel" onclick="closePanel()">✕</button>
+    <div class="panel-drag" onclick="closePanel()"></div>
+    <div class="panel-mood-title" id="pMoodTitle">HAPPY</div>
+    <div class="panel-subtitle" id="pSub">Your day, designed around joy</div>
+    <div class="panel-weather-tag">
+      <span id="pWEmoji">☀️</span>
+      <span id="pWLabel">Clear & Sunny</span>
+    </div>
+    <div class="tline" id="tline"></div>
+    <div class="lounge-head">
+      <div class="lounge-big">LOUNGE</div>
+      <div class="lounge-sub">Spots near you</div>
+    </div>
+    <div class="flavors">
+      <div class="fp on" onclick="pf(this)">Mint</div>
+      <div class="fp" onclick="pf(this)">Double Apple</div>
+      <div class="fp" onclick="pf(this)">Rose</div>
+      <div class="fp" onclick="pf(this)">Peach Ice</div>
+      <div class="fp" onclick="pf(this)">Blueberry</div>
+    </div>
+    <div class="litem"><div><div class="l-n">Cloud Nine Lounge</div><div class="l-m">0.4 mi · Rooftop · Until 2 AM</div></div><div class="l-r">4.8</div></div>
+    <div class="litem"><div><div class="l-n">Silk Road Hookah Bar</div><div class="l-m">0.9 mi · Live DJ · Until 3 AM</div></div><div class="l-r">4.6</div></div>
+    <div class="litem"><div><div class="l-n">Ember Social</div><div class="l-m">1.2 mi · Garden Patio · VIP</div></div><div class="l-r">4.7</div></div>
+  </div>
+</div>
+
+<nav>
+  <div class="nav-pill">
+    <div class="ni on"><div class="ni-b" style="--ns:2.2s;background:radial-gradient(circle at 35% 30%,#f8e8b0,#c4973a 55%,#7a5500);box-shadow:0 2px 12px rgba(196,151,58,.45);"></div><span class="ni-l">My Day</span></div>
+    <div class="ni"><div class="ni-b" style="--ns:2.8s;background:radial-gradient(circle at 35% 30%,#d0f8e8,#58c890 55%,#186848);box-shadow:0 2px 12px rgba(88,200,144,.35);"></div><span class="ni-l">Patterns</span></div>
+    <div class="ni"><div class="ni-b" style="--ns:2.1s;background:radial-gradient(circle at 35% 30%,#ffe0d0,#f08058 55%,#b82800);box-shadow:0 2px 12px rgba(240,128,88,.35);"></div><span class="ni-l">Social</span></div>
+    <div class="ni"><div class="ni-b" style="--ns:3.2s;background:radial-gradient(circle at 35% 30%,#e0d8f8,#9888e0 55%,#3808c0);box-shadow:0 2px 12px rgba(152,136,224,.35);"></div><span class="ni-l">You</span></div>
+  </div>
+</nav>
+
+<script>
+/* ── CURSOR ── */
+const cur=document.getElementById('cur'),curR=document.getElementById('cur-r');
+let mx=window.innerWidth/2,my=window.innerHeight/2;
+function setCursorPos(x,y){
+  mx=x;my=y;
+  cur.style.left=mx+'px';cur.style.top=my+'px';
+  curR.style.left=mx+'px';curR.style.top=my+'px';
+}
+document.addEventListener('mousemove',e=>{setCursorPos(e.clientX,e.clientY);});
+document.addEventListener('mousedown',()=>{cur.style.transform='translate(-50%,-50%) scale(2)';curR.style.transform='translate(-50%,-50%) scale(.6)';});
+document.addEventListener('mouseup',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';curR.style.transform='translate(-50%,-50%) scale(1)';});
+document.addEventListener('touchmove',e=>{const t=e.touches[0];if(!t)return;setCursorPos(t.clientX,t.clientY);},{passive:true});
+
+/* ── DATE ── */
+document.getElementById('dt').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+
+/* ── WEATHER ── */
+const WS=[
+  {e:'☀️',t:'78°',d:'Clear skies · golden light',key:'sunny',label:'Clear & Sunny'},
+  {e:'⛅',t:'65°',d:'Partly cloudy · soft breeze',key:'cloudy',label:'Partly Cloudy'},
+  {e:'🌧️',t:'58°',d:'Gentle rain · cozy energy',key:'rainy',label:'Rainy & Cozy'},
+  {e:'🌤️',t:'74°',d:'Golden hour approaching',key:'golden',label:'Golden Hour'},
+];
+let wi=0;
+function buildTicker(){
+  let h='';
+  for(let r=0;r<4;r++)WS.forEach(w=>{h+=`<div class="w-unit"><span class="w-em">${w.e}</span><div><div class="w-t">${w.t}</div><div class="w-d">${w.d}</div><div class="w-city">New York City</div></div></div><span class="w-sep">·</span>`;});
+  document.getElementById('ticker').innerHTML=h;
+}
+buildTicker();
+function nextW(){wi=(wi+1)%WS.length;if(currentMood)generatePlan(currentMood,WS[wi].key);}
+function pf(el){document.querySelectorAll('.fp').forEach(p=>p.classList.remove('on'));el.classList.add('on');}
+
+/* ── PLANS ── */
+const PLANS={
+  happy:{
+    sunny:[
+      {t:'8AM',n:'sunrise run',d:'golden light, fresh legs, the city before it wakes',col:'#f8c840',bg:'rgba(248,200,64,.15)',tc:'#7a5800'},
+      {t:'11AM',n:'rooftop brunch',d:'good food, good people, open sky above you',col:'#a8d878',bg:'rgba(168,216,120,.15)',tc:'#305820'},
+      {t:'3PM',n:'park picnic',d:'blanket in the sun, music, pure laughter',col:'#60b8f0',bg:'rgba(96,184,240,.15)',tc:'#104880'},
+      {t:'8PM',n:'lounge night',d:'celebrate the good, hookah with your people',col:'#c898e8',bg:'rgba(200,152,232,.15)',tc:'#502880'},
+    ],
+    rainy:[
+      {t:'9AM',n:'café morning',d:'rain on glass, warm drink, nowhere to be',col:'#a0c8f0',bg:'rgba(160,200,240,.15)',tc:'#184888'},
+      {t:'1PM',n:'gallery wander',d:'slow looking, art, quiet rooms',col:'#c8a8e8',bg:'rgba(200,168,232,.15)',tc:'#482878'},
+      {t:'4PM',n:'playlist session',d:'dance alone, sing loud, total release',col:'#f8b8d0',bg:'rgba(248,184,208,.15)',tc:'#881848'},
+      {t:'8PM',n:'intimate lounge',d:'close friends, warm smoke, real honest talk',col:'#c898e8',bg:'rgba(200,152,232,.15)',tc:'#502880'},
+    ],
+    cloudy:[
+      {t:'9AM',n:'slow walk',d:'breathe cool air, zero destination needed',col:'#b0d8f0',bg:'rgba(176,216,240,.15)',tc:'#184878'},
+      {t:'12PM',n:'farmers market',d:'seasonal finds, street sounds, total wander',col:'#a8d878',bg:'rgba(168,216,120,.15)',tc:'#305820'},
+      {t:'4PM',n:'creative flow',d:'paint, write, make something from nothing',col:'#f8c870',bg:'rgba(248,200,112,.15)',tc:'#784800'},
+      {t:'8PM',n:'lounge & unwind',d:'flavor clouds, soft music, good vibes only',col:'#c898e8',bg:'rgba(200,152,232,.15)',tc:'#502880'},
+    ],
+    golden:[
+      {t:'5PM',n:'golden hour walk',d:'watch the light shift into pure amber magic',col:'#f8b850',bg:'rgba(248,184,80,.15)',tc:'#784000'},
+      {t:'7PM',n:'rooftop dinner',d:'city below, sky above, people you love',col:'#a8e8c0',bg:'rgba(168,232,192,.15)',tc:'#205840'},
+      {t:'9PM',n:'lounge under stars',d:'warm night, premium session, full presence',col:'#c8a8f0',bg:'rgba(200,168,240,.15)',tc:'#4020c0'},
+    ],
+  },
+  sad:{
+    sunny:[
+      {t:'9AM',n:'sit in the light',d:'window open, warmth on skin, just be',col:'#f8d870',bg:'rgba(248,216,112,.15)',tc:'#785000'},
+      {t:'12PM',n:'solo garden walk',d:'nature heals quietly, no pressure today',col:'#a8d878',bg:'rgba(168,216,120,.15)',tc:'#305820'},
+      {t:'3PM',n:'comfort reading',d:'favourite book, warm corner, time stops',col:'#b0c8f0',bg:'rgba(176,200,240,.15)',tc:'#184880'},
+      {t:'7PM',n:'healing lounge',d:'low music, mint, one trusted person beside you',col:'#c8b8e8',bg:'rgba(200,184,232,.15)',tc:'#402878'},
+    ],
+    rainy:[
+      {t:'10AM',n:'rain meditation',d:'listen to the drops, just breathe, feel it all',col:'#a0b8e0',bg:'rgba(160,184,224,.15)',tc:'#183880'},
+      {t:'1PM',n:'comfort cooking',d:'warm soup, slow process, nourish yourself',col:'#f8c8a0',bg:'rgba(248,200,160,.15)',tc:'#784820'},
+      {t:'4PM',n:'film afternoon',d:'something you love, blanket, zero guilt',col:'#c8b8e8',bg:'rgba(200,184,232,.15)',tc:'#402878'},
+      {t:'7PM',n:'quiet lounge',d:'mint, soft lights, ease into the evening',col:'#c8e8d8',bg:'rgba(200,232,216,.15)',tc:'#205840'},
+    ],
+    cloudy:[
+      {t:'9AM',n:'slow morning',d:'no rush, tea, let yourself feel everything',col:'#c8d8f0',bg:'rgba(200,216,240,.15)',tc:'#184880'},
+      {t:'12PM',n:'journaling',d:'write it all out, release what weighs on you',col:'#d8c8f0',bg:'rgba(216,200,240,.15)',tc:'#402878'},
+      {t:'3PM',n:'gentle movement',d:'yoga, stretching, body care as self-love',col:'#a8e8c8',bg:'rgba(168,232,200,.15)',tc:'#205840'},
+      {t:'7PM',n:'healing lounge',d:'rose, dim lights, let everything dissolve',col:'#f0b8c8',bg:'rgba(240,184,200,.15)',tc:'#882048'},
+    ],
+    golden:[
+      {t:'5PM',n:'golden hour sit',d:'watch the sky change, feel small, it helps',col:'#f8c060',bg:'rgba(248,192,96,.15)',tc:'#784000'},
+      {t:'7PM',n:'warm bath ritual',d:'oils, candles, music that holds you gently',col:'#f0c8b0',bg:'rgba(240,200,176,.15)',tc:'#784028'},
+      {t:'9PM',n:'quiet lounge',d:'one friend, slow smoke, soft honest talk',col:'#c8b8e8',bg:'rgba(200,184,232,.15)',tc:'#402878'},
+    ],
+  },
+  calm:{
+    sunny:[
+      {t:'7AM',n:'morning meditation',d:'10 minutes, pure breath, pure presence',col:'#a8e8c8',bg:'rgba(168,232,200,.15)',tc:'#205840'},
+      {t:'10AM',n:'nature walk',d:'no headphones, just ambient sound and light',col:'#b8e8a0',bg:'rgba(184,232,160,.15)',tc:'#305820'},
+      {t:'2PM',n:'creative flow',d:'draw, write, make without any judgment at all',col:'#c8b8f0',bg:'rgba(200,184,240,.15)',tc:'#402878'},
+      {t:'7PM',n:'zen lounge',d:'mint, quiet corner, breathe into the evening',col:'#a8d8f0',bg:'rgba(168,216,240,.15)',tc:'#184880'},
+    ],
+    rainy:[
+      {t:'8AM',n:'rain sounds practice',d:'meditate to the rhythm, let it carry you',col:'#a0b8e0',bg:'rgba(160,184,224,.15)',tc:'#183880'},
+      {t:'11AM',n:'slow reading',d:'deep book, no skimming, absorb everything',col:'#c8c8f0',bg:'rgba(200,200,240,.15)',tc:'#302878'},
+      {t:'3PM',n:'tea ceremony',d:'intentional brewing, taste fully, be present',col:'#d0f0d8',bg:'rgba(208,240,216,.15)',tc:'#205840'},
+      {t:'7PM',n:'serene lounge',d:'low energy, high presence, real connection',col:'#c8b8e8',bg:'rgba(200,184,232,.15)',tc:'#402878'},
+    ],
+    cloudy:[
+      {t:'8AM',n:'qi gong at dawn',d:'slow movement, energy alignment, no rush',col:'#a8d8f0',bg:'rgba(168,216,240,.15)',tc:'#184880'},
+      {t:'12PM',n:'mindful lunch',d:'eat slowly, taste everything, no screens',col:'#b8e8b8',bg:'rgba(184,232,184,.15)',tc:'#205840'},
+      {t:'3PM',n:'soundbath session',d:'binaural beats, let your mind simply float',col:'#d0c0f8',bg:'rgba(208,192,248,.15)',tc:'#4020b8'},
+      {t:'7PM',n:'serene lounge',d:'double apple, soft lighting, evening peace',col:'#c0d8f0',bg:'rgba(192,216,240,.15)',tc:'#184880'},
+    ],
+    golden:[
+      {t:'5PM',n:'sunset yoga',d:'greet the dusk, stretch into golden stillness',col:'#f8d090',bg:'rgba(248,208,144,.15)',tc:'#784800'},
+      {t:'7PM',n:'outdoor dinner',d:'light meal, fresh air, soft easy conversation',col:'#a8e8b8',bg:'rgba(168,232,184,.15)',tc:'#205840'},
+      {t:'9PM',n:'calm lounge',d:'peach ice, cool breeze, stars just beginning',col:'#c8b0e8',bg:'rgba(200,176,232,.15)',tc:'#402878'},
+    ],
+  },
+  serene:{
+    sunny:[
+      {t:'6AM',n:'dawn witnessing',d:'watch the world wake, the most precious quiet',col:'#f8e0b0',bg:'rgba(248,224,176,.15)',tc:'#785000'},
+      {t:'9AM',n:'silent walk',d:'no destination, no pace, pure movement',col:'#a8e8c0',bg:'rgba(168,232,192,.15)',tc:'#205840'},
+      {t:'1PM',n:'watercolor session',d:'paint the light, lose all track of time',col:'#a8c8f8',bg:'rgba(168,200,248,.15)',tc:'#184888'},
+      {t:'7PM',n:'rooftop lounge',d:'city below, rose hookah, total stillness',col:'#f0b8d8',bg:'rgba(240,184,216,.15)',tc:'#882048'},
+    ],
+    rainy:[
+      {t:'8AM',n:'window watching',d:'rain on glass, hot drink, nowhere to be',col:'#b0c8e8',bg:'rgba(176,200,232,.15)',tc:'#184880'},
+      {t:'11AM',n:'poetry or prose',d:'write from the feeling, no editing allowed',col:'#c8c0f0',bg:'rgba(200,192,240,.15)',tc:'#302878'},
+      {t:'3PM',n:'bath ritual',d:'oils, music, full presence in your own body',col:'#f0c8d8',bg:'rgba(240,200,216,.15)',tc:'#882048'},
+      {t:'7PM',n:'sanctuary lounge',d:'rose, candles, whispers only',col:'#f0b8c8',bg:'rgba(240,184,200,.15)',tc:'#882048'},
+    ],
+    cloudy:[
+      {t:'9AM',n:'morning pages',d:'three pages, stream of consciousness, no rules',col:'#d0c8f0',bg:'rgba(208,200,240,.15)',tc:'#402878'},
+      {t:'1PM',n:'museum visit',d:'wander alone, sit with one painting an hour',col:'#a8d8f0',bg:'rgba(168,216,240,.15)',tc:'#184880'},
+      {t:'5PM',n:'bath ritual',d:'Epsom salts, essential oils, total nervous reset',col:'#e8c0f0',bg:'rgba(232,192,240,.15)',tc:'#5028a8'},
+      {t:'8PM',n:'lounge sanctuary',d:'mint, low lights, exist without demand',col:'#c0b8f0',bg:'rgba(192,184,240,.15)',tc:'#302878'},
+    ],
+    golden:[
+      {t:'5PM',n:'golden hour walk',d:'find your spot, watch, receive it fully',col:'#f8c858',bg:'rgba(248,200,88,.15)',tc:'#784000'},
+      {t:'7PM',n:'rooftop dinner',d:'something simple, sky above, city breathing',col:'#a8e8c0',bg:'rgba(168,232,192,.15)',tc:'#205840'},
+      {t:'9PM',n:'lounge under stars',d:'peach hookah, soft breeze, impossible presence',col:'#c8a8f0',bg:'rgba(200,168,240,.15)',tc:'#4020b8'},
+    ],
+  },
+  overjoyed:{
+    sunny:[
+      {t:'7AM',n:'morning dance',d:'blast the playlist, move like nobody sees you',col:'#f8c060',bg:'rgba(248,192,96,.15)',tc:'#784000'},
+      {t:'10AM',n:'spontaneous adventure',d:'somewhere new, say yes to everything',col:'#60d880',bg:'rgba(96,216,128,.15)',tc:'#205840'},
+      {t:'2PM',n:'group sport',d:'volleyball, cycling, something big and physical',col:'#60b8f0',bg:'rgba(96,184,240,.15)',tc:'#104880'},
+      {t:'7PM',n:'celebration lounge',d:'whole crew, big night energy, make it legendary',col:'#f060a8',bg:'rgba(240,96,168,.15)',tc:'#880048'},
+    ],
+    rainy:[
+      {t:'9AM',n:'indoor dance party',d:'full volume, rain as backdrop, pure abandon',col:'#f8b060',bg:'rgba(248,176,96,.15)',tc:'#784000'},
+      {t:'12PM',n:'cooking extravaganza',d:'something elaborate, invite everyone, feast',col:'#a8e870',bg:'rgba(168,232,112,.15)',tc:'#305820'},
+      {t:'4PM',n:'game night',d:'set it all up, snacks everywhere, rounds',col:'#e868c0',bg:'rgba(232,104,192,.15)',tc:'#880068'},
+      {t:'8PM',n:'squad lounge',d:'big group, loud laughs, double apple on repeat',col:'#f8c060',bg:'rgba(248,192,96,.15)',tc:'#784000'},
+    ],
+    cloudy:[
+      {t:'9AM',n:'group brunch',d:'call everyone, long table, maximum energy',col:'#f0c070',bg:'rgba(240,192,112,.15)',tc:'#784000'},
+      {t:'1PM',n:'city exploring',d:'new neighborhood, street food, discovery',col:'#70e0a0',bg:'rgba(112,224,160,.15)',tc:'#205840'},
+      {t:'5PM',n:'creative collab',d:'make music or art with your people, no rules',col:'#c070f0',bg:'rgba(192,112,240,.15)',tc:'#5010b8'},
+      {t:'9PM',n:'celebration lounge',d:'whole crew, premium session, night of nights',col:'#f070b0',bg:'rgba(240,112,176,.15)',tc:'#880048'},
+    ],
+    golden:[
+      {t:'5PM',n:'rooftop sunset party',d:'golden light on everyone you love, perfection',col:'#f8c050',bg:'rgba(248,192,80,.15)',tc:'#784000'},
+      {t:'7PM',n:'dinner extravaganza',d:'best restaurant, everyone invited, celebrate life',col:'#60d890',bg:'rgba(96,216,144,.15)',tc:'#205840'},
+      {t:'9PM',n:'late-night lounge',d:'the night is young, keep it absolutely alive',col:'#e860a8',bg:'rgba(232,96,168,.15)',tc:'#880048'},
+    ],
+  },
+  tense:{
+    sunny:[
+      {t:'7AM',n:'run it out',d:'hard cardio, sweat the tension free',col:'#f08060',bg:'rgba(240,128,96,.15)',tc:'#882000'},
+      {t:'10AM',n:'boxing or HIIT',d:'channel everything into movement, release it',col:'#f0a050',bg:'rgba(240,160,80,.15)',tc:'#784000'},
+      {t:'2PM',n:'solo reset lunch',d:'eat intentionally, no screens, find center',col:'#a8d888',bg:'rgba(168,216,136,.15)',tc:'#305820'},
+      {t:'7PM',n:'decompression lounge',d:'mint, quiet corner, let the day dissolve',col:'#a0c8f0',bg:'rgba(160,200,240,.15)',tc:'#184880'},
+    ],
+    rainy:[
+      {t:'8AM',n:'release writing',d:'write it all, tear it up after, let go',col:'#f0a0b0',bg:'rgba(240,160,176,.15)',tc:'#882048'},
+      {t:'11AM',n:'yoga session',d:'hold the poses, breathe into every tight spot',col:'#a8e0c0',bg:'rgba(168,224,192,.15)',tc:'#205840'},
+      {t:'3PM',n:'cold shower reset',d:'contrast therapy, shock the nervous system',col:'#a0c0f0',bg:'rgba(160,192,240,.15)',tc:'#184880'},
+      {t:'7PM',n:'quiet lounge',d:'just you, decompress, permission to rest',col:'#c0b8e8',bg:'rgba(192,184,232,.15)',tc:'#402878'},
+    ],
+    cloudy:[
+      {t:'8AM',n:'breathwork',d:'box breathing, 4-7-8, feel the shift happen',col:'#a0c8e8',bg:'rgba(160,200,232,.15)',tc:'#184880'},
+      {t:'11AM',n:'long walk',d:'no destination, let the body process it',col:'#b0d8a0',bg:'rgba(176,216,160,.15)',tc:'#305820'},
+      {t:'3PM',n:'sauna or steam',d:'melt the tension, full body complete reset',col:'#f0c8a0',bg:'rgba(240,200,160,.15)',tc:'#784020'},
+      {t:'7PM',n:'calm lounge',d:'rose, low lights, total permission to rest',col:'#e0b8d8',bg:'rgba(224,184,216,.15)',tc:'#882068'},
+    ],
+    golden:[
+      {t:'5PM',n:'run into the sunset',d:'physical release, golden backdrop, feel power',col:'#f8a840',bg:'rgba(248,168,64,.15)',tc:'#784000'},
+      {t:'7PM',n:'cold plunge',d:'shock the system, feel completely present',col:'#a0d0f0',bg:'rgba(160,208,240,.15)',tc:'#184880'},
+      {t:'9PM',n:'release lounge',d:'let someone else carry the evening, receive it',col:'#c0b0e8',bg:'rgba(192,176,232,.15)',tc:'#402878'},
+    ],
+  },
+};
+
+const SUBTITLES={happy:'Your day designed around pure joy',sad:'Your day held gently, with care',calm:'Your day tuned to stillness',serene:'Your day drawn in soft light',overjoyed:'Your day at maximum voltage',tense:'Your day built to release'};
+
+let currentMood=null;
+function generatePlan(mood,wk){
+  currentMood=mood;
+  const w=WS.find(x=>x.key===wk)||WS[0];
+  const steps=(PLANS[mood]&&PLANS[mood][wk])||(PLANS[mood]&&PLANS[mood]['sunny'])||[];
+  document.getElementById('pMoodTitle').textContent=mood.toUpperCase();
+  document.getElementById('pSub').textContent=SUBTITLES[mood]||'Your day, designed';
+  document.getElementById('pWEmoji').textContent=w.e;
+  document.getElementById('pWLabel').textContent=w.label;
+  const tl=document.getElementById('tline');
+  tl.innerHTML=steps.map((s,i)=>`<div class="tb">
+      <span class="tb-t">${s.t}</span>
+      <div class="tb-dot" style="background:${s.col};box-shadow:0 2px 10px ${s.bg};--dd:${i*.15}s;"></div>
+      <div class="tb-card">
+        <div class="tb-n">${s.n}</div>
+        <div class="tb-d">${s.d}</div>
+        <span class="tb-tag" style="background:${s.bg};color:${s.tc};">${mood}</span>
+      </div>
+    </div>`).join('');
+  document.getElementById('panel').classList.add('open');
+  document.getElementById('selMood').textContent=mood;
+}
+function closePanel(){document.getElementById('panel').classList.remove('open');}
+
+/* ══════════════════════════════════
+   MOOD RING BACKGROUND
+══════════════════════════════════ */
+(function(){
+  const cv=document.getElementById('ring'),ctx=cv.getContext('2d');
+  function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight;}
+  window.addEventListener('resize',resize);resize();
+  const PALS=[
+    ['#f5ddf5','#f5e8c0','#d0ecc0','#c0d8f8','#f5d8c0','#ecc0f5'],
+    ['#c0f0d5','#c8f8e5','#b0e8f8','#d5f8c0','#e8f8b0','#c0f8d5'],
+    ['#f8d8b0','#f8e8a0','#f0c0a0','#f8b0a0','#f8d5c0','#f8e0b5'],
+    ['#b5c0f8','#c0b5f0','#d0b8e8','#e8c0e8','#f8c0d8','#e0c8f0'],
+    ['#f8e8b5','#f0f0c0','#e8f8b5','#d8f8c8','#c8f0d8','#d8e8f8'],
+  ];
+  let pi=0,ni=1,pt=0;
+  const blobs=Array.from({length:9},(_,i)=>{
+    const a=(i/9)*Math.PI*2;
+    return{x:.5+Math.cos(a)*.28,y:.5+Math.sin(a)*.28,r:.32+Math.random()*.2,
+      vx:(Math.random()-.5)*.0007,vy:(Math.random()-.5)*.0007,
+      phase:Math.random()*Math.PI*2,spd:.0018+Math.random()*.004,ci:i%6};
+  });
+  function hr(h){const x=h.slice(1);return[parseInt(x.slice(0,2),16),parseInt(x.slice(2,4),16),parseInt(x.slice(4,6),16)];}
+  function la(a,b,t,alpha){const A=hr(a),B=hr(b);return`rgba(${Math.round(A[0]+(B[0]-A[0])*t)},${Math.round(A[1]+(B[1]-A[1])*t)},${Math.round(A[2]+(B[2]-A[2])*t)},${alpha})`;}
+  function draw(){
+    const W=cv.width,H=cv.height;
+    pt+=.001;if(pt>=1){pt=0;pi=ni;ni=(ni+1)%PALS.length;}
+    ctx.fillStyle='#f5ede0';ctx.fillRect(0,0,W,H);
+    blobs.forEach(b=>{
+      b.phase+=b.spd;b.x+=b.vx+Math.sin(b.phase*.7)*.0006;b.y+=b.vy+Math.cos(b.phase*.55)*.0006;
+      if(b.x<.04||b.x>.96)b.vx*=-1;if(b.y<.04||b.y>.96)b.vy*=-1;
+      const cx=b.x*W,cy=b.y*H,rr=b.r*Math.min(W,H);
+      const m=1+Math.sin(b.phase)*.15+Math.cos(b.phase*.7)*.08;
+      const g=ctx.createRadialGradient(cx-rr*.2,cy-rr*.2,0,cx,cy,rr*m);
+      g.addColorStop(0,la(PALS[pi][b.ci],PALS[ni][b.ci],pt,.52));
+      g.addColorStop(.5,la(PALS[pi][b.ci],PALS[ni][b.ci],pt,.26));
+      g.addColorStop(1,la(PALS[pi][b.ci],PALS[ni][b.ci],pt,0));
+      ctx.fillStyle=g;
+      ctx.save();ctx.translate(cx,cy);ctx.scale(1,.78+Math.sin(b.phase*.5)*.18);
+      ctx.beginPath();ctx.arc(0,0,rr*m,0,Math.PI*2);ctx.fill();ctx.restore();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ══════════════════════════════════
+   PERSPECTIVE 3D SPHERES
+   Ethan's fluid responsive layout thinking:
+   sphere sizes scale with viewport.
+   Sarah's UI precision:
+   every light pass earns its pixels.
+══════════════════════════════════ */
+(function(){
+  const cv=document.getElementById('stage');
+  const ctx=cv.getContext('2d');
+
+  let W,H;
+  function resize(){
+    W=cv.width=window.innerWidth;
+    H=cv.height=window.innerHeight;
+  }
+  window.addEventListener('resize',resize);resize();
+
+  /* Perspective camera */
+  const CAM={fov:900,z:0};  /* focal length */
+
+  /* Project 3D point to 2D screen with perspective */
+  function project(x3,y3,z3){
+    /* z3 range: -800 (far) to +800 (close to camera/user) */
+    const scale=CAM.fov/(CAM.fov-z3);
+    return{
+      sx:W/2+x3*scale,
+      sy:H/2+y3*scale,
+      scale:scale,
+      z3:z3,
+    };
+  }
+
+  /* Base sphere radius — 300% larger than before, responsive */
+  const BASE_R=()=>Math.min(W,H)*0.22; /* ~22vmin, huge */
+
+  const MOODS=[
+    {label:'happy',    h:'#fffbd0',m:'#f8d840',d:'#b08800',rim:'#fff0a0',txt:'#6a4400',shadow:'rgba(200,160,0,.4)'},
+    {label:'sad',      h:'#d0e4f8',m:'#6898d8',d:'#1838a8',rim:'#a8c8f0',txt:'#0a1870',shadow:'rgba(30,60,180,.4)'},
+    {label:'calm',     h:'#d0f8e8',m:'#50c890',d:'#106848',rim:'#a0ecc8',txt:'#043830',shadow:'rgba(16,120,70,.4)'},
+    {label:'serene',   h:'#ecd8f8',m:'#b870e8',d:'#5818b8',rim:'#d8a8f8',txt:'#300870',shadow:'rgba(140,50,210,.4)'},
+    {label:'overjoyed',h:'#ffe8f0',m:'#f860b0',d:'#b80878',rim:'#ffb8d8',txt:'#700038',shadow:'rgba(230,50,150,.4)'},
+    {label:'tense',    h:'#ffe8d8',m:'#f07848',d:'#a82800',rim:'#ffb898',txt:'#680800',shadow:'rgba(200,60,10,.4)'},
+  ];
+
+  /* 3D Lissajous orbit parameters — wide crossing paths */
+  const spheres=MOODS.map((m,i)=>{
+    const n=MOODS.length;
+    /* Frequencies chosen so paths genuinely intersect */
+    const FX=[1,1.5,2,0.75,1.25,1.75];
+    const FY=[1.5,1,0.75,2,1.75,1.25];
+    const FZ=[0.8,1.2,0.6,1.0,1.4,0.9];
+    return{
+      m,
+      /* Orbit amplitudes — fill most of the viewport */
+      ax:()=>W*.36,
+      ay:()=>H*.32,
+      az:700,          /* deep Z travel — flies toward/away from user */
+      fx:FX[i],fy:FY[i],fz:FZ[i],
+      phX:(i/n)*Math.PI*2,
+      phY:(i/n)*Math.PI*2+0.9,
+      phZ:(i/n)*Math.PI*2+1.8,
+      spd:0.0045+i*.0008,
+      t:(i/n)*Math.PI*2,
+      hovered:false,
+      clickPop:1,
+      targetPop:1,
+    };
+  });
+
+  /* Interaction */
+  let projections=[];
+
+  function handleHit(sx,sy){
+    let hit=null,bestScale=-1;
+    projections.forEach(p=>{
+      const dx=sx-p.sx,dy=sy-p.sy;
+      const r=BASE_R()*p.scale;
+      if(dx*dx+dy*dy<r*r&&p.scale>bestScale){bestScale=p.scale;hit=p;}
+    });
+    if(hit){
+      document.getElementById('selMood').textContent=hit.label;
+      generatePlan(hit.label,WS[wi].key);
+      hit.s.targetPop=1.5;
+      setTimeout(()=>{hit.s.targetPop=1;},700);
+    }
+  }
+
+  cv.addEventListener('click',e=>handleHit(e.clientX,e.clientY));
+  cv.addEventListener('touchend',e=>{
+    const t=e.changedTouches[0];
+    if(!t)return;
+    handleHit(t.clientX,t.clientY);
+  });
+
+  /* document: canvas alone won't see leave moves onto header/nav (cursor stayed hidden) */
+  document.addEventListener('mousemove',e=>{
+    const mx=e.clientX,my=e.clientY;
+    let any=false;
+    projections.forEach(p=>{
+      const dx=mx-p.sx,dy=my-p.sy;
+      const r=BASE_R()*p.scale;
+      p.s.hovered=dx*dx+dy*dy<r*r;
+      if(p.s.hovered)any=true;
+    });
+    if(any){
+      document.body.style.cursor='none';
+      cur.style.width='28px';cur.style.height='28px';
+      curR.style.width='72px';curR.style.height='72px';curR.style.opacity='.25';
+    } else {
+      document.body.style.cursor='auto';
+      cur.style.width='16px';cur.style.height='16px';
+      curR.style.width='48px';curR.style.height='48px';curR.style.opacity='.45';
+    }
+  });
+
+  /* Draw a full 3D sphere with perspective-correct rendering */
+  function drawSphere(p,col,hovered,pop){
+    const {sx,sy,scale}=p;
+    const br=BASE_R();
+    const rs=br*scale*pop*(hovered?1.08:1);
+    if(rs<4)return;
+
+    ctx.save();
+
+    /* ── Cast shadow on "floor" (depth cue) ── */
+    const shadowY=H*.5+H*.3*(scale-0.4);
+    const shadowRx=rs*.85;const shadowRy=rs*.18*scale;
+    const sA=Math.min(0.35,scale*.3);
+    if(shadowY<H+100){
+      const sg=ctx.createRadialGradient(sx,shadowY,0,sx,shadowY,shadowRx);
+      const sCol=col.shadow.slice(0,col.shadow.lastIndexOf(','))+','+sA+')';
+      sg.addColorStop(0,sCol);
+      sg.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.globalAlpha=1;
+      ctx.fillStyle=sg;
+      ctx.save();ctx.scale(1,shadowRy/shadowRx);
+      ctx.beginPath();ctx.arc(sx,shadowY*(shadowRx/shadowRy),shadowRx,0,Math.PI*2);
+      ctx.fill();ctx.restore();
+    }
+
+    /* ── Deep subsurface (gives thickness) ── */
+    ctx.globalAlpha=0.75+scale*.2;
+    const sub=ctx.createRadialGradient(sx,sy,0,sx,sy,rs*1.02);
+    sub.addColorStop(0,col.d+'cc');
+    sub.addColorStop(.55,col.d+'99');
+    sub.addColorStop(1,col.d+'33');
+    ctx.fillStyle=sub;
+    ctx.beginPath();ctx.arc(sx,sy,rs,0,Math.PI*2);ctx.fill();
+
+    /* ── Primary body gradient (slightly off-center for 3D) ── */
+    ctx.globalAlpha=0.9+scale*.08;
+    const bx=sx-rs*.18,by=sy-rs*.2;
+    const body=ctx.createRadialGradient(bx,by,rs*.04,sx+rs*.05,sy+rs*.05,rs);
+    body.addColorStop(0,col.h);
+    body.addColorStop(.28,col.m);
+    body.addColorStop(.65,col.d);
+    body.addColorStop(1,col.d+'88');
+    ctx.fillStyle=body;
+    ctx.beginPath();ctx.arc(sx,sy,rs,0,Math.PI*2);ctx.fill();
+
+    /* ── Atmospheric haze wrap (SSS simulation) ── */
+    ctx.globalAlpha=.22*scale;
+    const haze=ctx.createRadialGradient(sx,sy,rs*.55,sx,sy,rs);
+    haze.addColorStop(0,'rgba(255,255,255,0)');
+    haze.addColorStop(.7,'rgba(255,255,255,0)');
+    haze.addColorStop(1,'rgba(255,255,255,.18)');
+    ctx.fillStyle=haze;
+    ctx.beginPath();ctx.arc(sx,sy,rs,0,Math.PI*2);ctx.fill();
+
+    /* ── Large soft specular ── */
+    ctx.globalAlpha=.92;
+    const hi=ctx.createRadialGradient(sx-rs*.3,sy-rs*.32,0,sx-rs*.15,sy-rs*.18,rs*.58);
+    hi.addColorStop(0,'rgba(255,255,255,0.96)');
+    hi.addColorStop(.2,'rgba(255,255,255,0.55)');
+    hi.addColorStop(.55,'rgba(255,255,255,0.08)');
+    hi.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=hi;
+    ctx.beginPath();ctx.arc(sx,sy,rs,0,Math.PI*2);ctx.fill();
+
+    /* ── Sharp specular pinpoint ── */
+    ctx.globalAlpha=1;
+    const pin=ctx.createRadialGradient(sx-rs*.38,sy-rs*.4,0,sx-rs*.36,sy-rs*.38,rs*.14);
+    pin.addColorStop(0,'rgba(255,255,255,1)');
+    pin.addColorStop(.6,'rgba(255,255,255,.5)');
+    pin.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=pin;
+    ctx.beginPath();ctx.arc(sx,sy,rs,0,Math.PI*2);ctx.fill();
+
+    /* ── Coloured rim light (opposite to key light) ── */
+    const rh=col.rim.slice(1);
+    const rr=parseInt(rh.slice(0,2),16),rg=parseInt(rh.slice(2,4),16),rb=parseInt(rh.slice(4,6),16);
+    const rim=ctx.createRadialGradient(sx+rs*.48,sy+rs*.48,rs*.3,sx,sy,rs);
+    rim.addColorStop(0,'rgba(255,255,255,0)');
+    rim.addColorStop(.68,'rgba(255,255,255,0)');
+    rim.addColorStop(.84,`rgba(${rr},${rg},${rb},0.38)`);
+    rim.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.globalAlpha=.85;
+    ctx.fillStyle=rim;
+    ctx.beginPath();ctx.arc(sx,sy,rs,0,Math.PI*2);ctx.fill();
+
+    /* ── Refraction silhouette ring ── */
+    ctx.globalAlpha=.28*scale;
+    ctx.strokeStyle='rgba(255,255,255,.5)';
+    ctx.lineWidth=Math.max(1,rs*.016);
+    ctx.beginPath();ctx.arc(sx,sy,rs*.95,0,Math.PI*2);ctx.stroke();
+
+    /* ── Mood label — appears as sphere comes forward ── */
+    const labelVis=Math.max(0,(scale-0.55)*2.8);
+    if(labelVis>0){
+      ctx.globalAlpha=Math.min(1,labelVis)*(hovered?1:.88)*Math.min(1,(pop-.9)*10+.2);
+      const fs=Math.max(13,Math.round(rs*.22));
+      ctx.font=`300 ${fs}px 'DM Sans', sans-serif`;
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      /* shadow */
+      ctx.fillStyle='rgba(255,255,255,0.65)';ctx.fillText(p.label,sx+1.2,sy+1.2);
+      /* text */
+      ctx.fillStyle=col.txt;ctx.fillText(p.label,sx,sy);
+      /* mood dot */
+      if(rs>60){
+        ctx.fillStyle=col.txt;ctx.globalAlpha=Math.min(1,labelVis)*.5;
+        ctx.beginPath();ctx.arc(sx,sy+fs*.85,rs*.028,0,Math.PI*2);ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function frame(){
+    W=cv.width=window.innerWidth;
+    H=cv.height=window.innerHeight;
+    ctx.clearRect(0,0,W,H);
+
+    const computed=spheres.map(s=>{
+      s.t+=s.spd;
+      /* Ease clickPop */
+      if(Math.abs(s.clickPop-s.targetPop)>.005)s.clickPop+=(s.targetPop-s.clickPop)*.12;
+      /* 3D Lissajous position */
+      const x3=s.ax()*Math.sin(s.t*s.fx+s.phX);
+      const y3=s.ay()*Math.cos(s.t*s.fy+s.phY);
+      const z3=s.az*Math.sin(s.t*s.fz+s.phZ); /* -700..+700: flies in & out */
+      const p=project(x3,y3,z3);
+      return{...p,label:s.m.label,col:s.m,s,hovered:s.hovered,pop:s.clickPop};
+    });
+
+    /* Sort back-to-front: lowest scale (far) renders first */
+    computed.sort((a,b)=>a.scale-b.scale);
+    projections=computed;
+
+    computed.forEach(p=>{
+      drawSphere(p,p.col,p.hovered,p.pop);
+    });
+
+    requestAnimationFrame(frame);
+  }
+  frame();
+})();
+</script>
+</body>
+</html>

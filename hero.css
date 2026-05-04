@@ -1,0 +1,133 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  background: #0f1114;
+  color: #e8eaed;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(24px, 6vw, 48px);
+  text-align: center;
+  max-width: 36rem;
+  margin: 0 auto;
+}
+
+.hero-rotate {
+  margin: 0 0 1.25rem;
+  font-size: 0.8125rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(232, 234, 237, 0.45);
+  min-height: 1.4em;
+  transition: opacity 0.35s ease;
+}
+
+.hero-rotate.is-fading {
+  opacity: 0;
+}
+
+.hero-title {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.5rem, 4.5vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: #f2f4f7;
+}
+
+.hero-sub {
+  margin: 0 0 2rem;
+  font-size: 1rem;
+  color: rgba(232, 234, 237, 0.72);
+  max-width: 28em;
+}
+
+.hero-preview {
+  width: 100%;
+  max-width: 17rem;
+  margin: 0 0 2rem;
+  padding: 1rem 1.125rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: left;
+}
+
+.hero-preview-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 0.8125rem;
+  padding: 0.35rem 0;
+}
+
+.hero-preview-row + .hero-preview-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.hero-preview-label {
+  color: rgba(232, 234, 237, 0.5);
+}
+
+.hero-preview-value {
+  color: #c8d0da;
+  font-weight: 500;
+}
+
+.hero-preview-arrow {
+  margin: 0.6rem 0 0.35rem;
+  font-size: 0.875rem;
+  color: rgba(232, 234, 237, 0.35);
+}
+
+.hero-preview-outcome {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #a8c4e8;
+}
+
+.hero-cta {
+  appearance: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.75rem 1.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: #0f1114;
+  background: #e8eaed;
+  border-radius: 999px;
+  transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hero-cta:hover {
+  background: #ffffff;
+  box-shadow: 0 4px 24px rgba(232, 234, 237, 0.15);
+  transform: translateY(-1px);
+}
+
+.hero-cta:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+.hero-cta:focus-visible {
+  outline: 2px solid #a8c4e8;
+  outline-offset: 3px;
+}

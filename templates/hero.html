@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Day Off — A quiet planner</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap"
+  rel="stylesheet"
+>
+
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  --ink: #1c1b1a;
+  --ink-soft: #4a4744;
+  --ink-mute: #8a8580;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(900px 520px at 8% -10%, rgba(232, 215, 188, 0.55), transparent 60%),
+    radial-gradient(820px 540px at 100% 110%, rgba(195, 207, 224, 0.55), transparent 62%),
+    #f6f4ee;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px;
+}
+
+.hero {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: heroRise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes heroRise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+
+.hero h1 {
+  margin: 0;
+  font-family: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(2.4rem, 7.2vw, 3.6rem);
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+.hero h1 .accent {
+  color: var(--ink-soft);
+}
+
+.hero-sub {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  max-width: 44ch;
+}
+
+.cta-row {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 22px;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fafaf7;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.cta:hover {
+  background: #2a2825;
+  transform: translateY(-1px);
+}
+
+.cta-arrow {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+
+.cta:hover .cta-arrow {
+  transform: translateX(3px);
+}
+
+.fineprint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--ink-mute);
+  letter-spacing: 0.01em;
+}
+
+.fineprint .dot {
+  margin: 0 8px;
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero { animation: none; }
+  .cta, .cta-arrow { transition: none; }
+}
+</style>
+</head>
+
+<body>
+
+<main class="hero">
+  <p class="eyebrow">The quiet planner</p>
+  <h1>Your day off,<br><span class="accent">designed around you.</span></h1>
+  <p class="hero-sub">
+    Tell me your mood and energy. I'll give you a day that works
+    with both — not against either.
+  </p>
+  <div class="cta-row">
+    <a class="cta" href="/start">
+      Start a conversation
+      <span class="cta-arrow" aria-hidden="true">→</span>
+    </a>
+    <p class="fineprint">
+      2 minutes
+      <span class="dot" aria-hidden="true">·</span>
+      No login
+      <span class="dot" aria-hidden="true">·</span>
+      No tracking
+    </p>
+  </div>
+</main>
+
+</body>
+</html>
